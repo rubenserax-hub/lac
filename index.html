@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <title>Entrena tu IA</title>
 <style>
   :root {
@@ -15,259 +15,426 @@
     --mono: 'Courier New', monospace;
     --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
-  * { box-sizing: border-box; }
-  body {
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
     margin: 0;
-    background: var(--paper);
-    color: var(--ink);
+    height: 100%;
+    overflow: hidden;
+    background: var(--ink);
     font-family: var(--sans);
-    padding-bottom: 40px;
+    color: var(--ink);
   }
-  header {
-    padding: 22px 20px 14px;
-    border-bottom: 2px solid var(--ink);
+
+  #app {
+    position: fixed;
+    inset: 0;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: #000;
   }
-  header .eyebrow {
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--clay-dark);
-    margin: 0 0 4px;
-  }
-  header h1 {
-    margin: 0;
-    font-size: 26px;
-    line-height: 1.15;
-    letter-spacing: -0.01em;
-  }
-  header p {
-    margin: 8px 0 0;
-    font-size: 14px;
-    color: #5a5346;
-    max-width: 46ch;
-  }
-  main {
-    max-width: 480px;
-    margin: 0 auto;
-    padding: 18px 16px;
-  }
+
+  /* ---------- CAMERA LAYER ---------- */
   .cam-wrap {
     position: relative;
-    border: 2px solid var(--ink);
-    border-radius: 2px;
-    overflow: hidden;
+    flex: 1;
+    min-height: 0;
     background: #000;
-    aspect-ratio: 4/3;
+    overflow: hidden;
   }
-  video, canvas.overlay {
+  video {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
   }
-  .status-pill {
+
+  .top-bar {
     position: absolute;
-    top: 10px;
-    left: 10px;
+    top: 0; left: 0; right: 0;
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px 30px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.55), transparent);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    z-index: 5;
+  }
+  .status-pill {
     font-family: var(--mono);
     font-size: 11px;
-    background: rgba(22,19,15,0.75);
     color: var(--paper);
-    padding: 4px 9px;
-    border-radius: 999px;
     letter-spacing: 0.04em;
-  }
-  section {
-    margin-top: 22px;
-  }
-  h2 {
-    font-family: var(--mono);
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--clay-dark);
-    border-bottom: 1px solid var(--line);
-    padding-bottom: 6px;
-    margin: 0 0 12px;
-  }
-  .class-row {
     display: flex;
     align-items: center;
-    gap: 10px;
-    border: 1px solid var(--line);
-    background: #fff;
-    padding: 10px 12px;
-    margin-bottom: 10px;
-    border-radius: 2px;
+    gap: 6px;
   }
-  .class-row input[type="text"] {
-    flex: 1;
-    border: none;
-    background: transparent;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--ink);
-    outline: none;
-    min-width: 0;
-  }
-  .count {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: #857d6c;
-    min-width: 34px;
-    text-align: right;
-  }
-  button {
-    font-family: var(--sans);
-    border: none;
-    cursor: pointer;
-    border-radius: 2px;
-    font-weight: 600;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .btn-capture {
-    background: var(--ink);
-    color: var(--paper);
-    padding: 9px 14px;
-    font-size: 13px;
-    white-space: nowrap;
-  }
-  .btn-capture:active { background: #000; }
-  .btn-remove {
-    background: transparent;
-    color: #a89f8c;
-    font-size: 18px;
-    line-height: 1;
-    padding: 4px 6px;
-  }
-  .add-class {
-    width: 100%;
-    background: transparent;
-    border: 1px dashed var(--line);
-    color: var(--olive);
-    padding: 10px;
-    font-size: 13px;
-    border-radius: 2px;
-    margin-top: 2px;
-  }
-  .primary-btn {
-    width: 100%;
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
     background: var(--clay);
-    color: var(--paper);
-    padding: 15px;
-    font-size: 15px;
-    letter-spacing: 0.02em;
-    border-radius: 2px;
-    margin-top: 4px;
   }
-  .primary-btn:disabled {
-    background: #cabfa9;
-    color: #8a806c;
-    cursor: not-allowed;
+  .status-dot.ready { background: #7a9b6a; }
+
+  .reset-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: rgba(247,243,234,0.7);
+    background: rgba(255,255,255,0.08);
+    border: none;
+    padding: 6px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.03em;
   }
-  .primary-btn:active:not(:disabled) { background: var(--clay-dark); }
-  .predict-box {
-    border: 2px solid var(--ink);
-    background: #fff;
-    padding: 16px;
-    text-align: center;
+
+  /* ---------- PREDICTION OVERLAY ---------- */
+  .predict-overlay {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 54px);
+    left: 14px; right: 14px;
+    background: rgba(22,19,15,0.82);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 10px;
+    padding: 12px 14px;
     display: none;
+    z-index: 5;
   }
-  .predict-box .label {
-    font-size: 22px;
+  .predict-overlay.visible { display: block; }
+  .predict-label {
+    color: var(--paper);
+    font-size: 19px;
     font-weight: 700;
   }
-  .predict-box .conf {
+  .predict-conf {
     font-family: var(--mono);
-    font-size: 12px;
-    color: #857d6c;
-    margin-top: 4px;
+    font-size: 11px;
+    color: rgba(247,243,234,0.65);
+    margin-top: 2px;
   }
   .bar-track {
-    height: 6px;
-    background: var(--line);
+    height: 5px;
+    background: rgba(255,255,255,0.15);
     border-radius: 999px;
-    margin-top: 10px;
+    margin-top: 8px;
     overflow: hidden;
   }
   .bar-fill {
     height: 100%;
-    background: var(--olive);
+    background: #94b378;
     width: 0%;
-    transition: width 0.15s ease;
+    transition: width 0.12s ease;
   }
+
+  /* ---------- BOTTOM SHEET ---------- */
+  .sheet {
+    background: var(--paper);
+    border-top: 2px solid var(--ink);
+    padding: 14px 14px calc(env(safe-area-inset-bottom, 0px) + 14px);
+    z-index: 6;
+  }
+
+  .chips-row {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .chips-row::-webkit-scrollbar { display: none; }
+
+  .chip {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    padding: 8px 8px 8px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .chip.active {
+    border-color: var(--clay);
+    background: #fbf0ea;
+    color: var(--clay-dark);
+  }
+  .chip input {
+    border: none;
+    background: transparent;
+    font: inherit;
+    font-weight: 600;
+    color: inherit;
+    width: auto;
+    max-width: 90px;
+    outline: none;
+  }
+  .chip .chip-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #a89f8c;
+    background: var(--line);
+    border-radius: 999px;
+    padding: 2px 6px;
+    min-width: 18px;
+    text-align: center;
+  }
+  .chip.active .chip-count {
+    background: var(--clay);
+    color: #fff;
+  }
+  .chip-remove {
+    background: none;
+    border: none;
+    font-size: 16px;
+    color: #c9bfa9;
+    padding: 0 2px;
+    line-height: 1;
+  }
+  .chip-bell {
+    background: none;
+    border: none;
+    font-size: 13px;
+    padding: 0 2px;
+    line-height: 1;
+    opacity: 0.55;
+  }
+  .chip-bell.has-alert { opacity: 1; }
+  .add-chip {
+    flex: 0 0 auto;
+    border: 1.5px dashed var(--line);
+    background: transparent;
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 14px;
+    color: var(--olive);
+    font-weight: 600;
+  }
+
+  .controls-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .capture-btn {
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    background: var(--clay);
+    border: 4px solid #fff;
+    box-shadow: 0 0 0 2px var(--ink);
+    flex: 0 0 auto;
+  }
+  .capture-btn:active { background: var(--clay-dark); }
+  .capture-btn:disabled { background: #cabfa9; box-shadow: 0 0 0 2px var(--line); }
+
+  .action-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  button.primary-btn {
+    width: 100%;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    padding: 13px;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 8px;
+  }
+  button.primary-btn:disabled {
+    background: #cabfa9;
+    color: #8a806c;
+  }
+  button.primary-btn.predicting {
+    background: var(--olive);
+  }
+
   .hint {
-    font-size: 12px;
+    font-size: 11.5px;
     color: #857d6c;
     margin-top: 10px;
-    line-height: 1.5;
+    line-height: 1.4;
   }
-  .loading-msg {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--clay-dark);
-    text-align: center;
-    padding: 30px 0;
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 100px);
+    transform: translateX(-50%) translateY(20px);
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 12.5px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    opacity: 0;
+    transition: all 0.25s ease;
+    z-index: 20;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
   }
 </style>
 </head>
 <body>
 
-<header>
-  <p class="eyebrow">Clasificador — en vivo, en el navegador</p>
-  <h1>Entrena tu IA con la cámara</h1>
-  <p>Crea clases, captura ejemplos y entrena un modelo que corre directamente en tu teléfono. No sube tus fotos a ningún servidor.</p>
-</header>
-
-<main>
+<div id="app">
   <div class="cam-wrap">
     <video id="video" autoplay playsinline muted></video>
-    <div class="status-pill" id="statusPill">Cargando modelo base...</div>
-  </div>
 
-  <section id="classesSection" style="display:none;">
-    <h2>1. Tus clases</h2>
-    <div id="classList"></div>
-    <button class="add-class" id="addClassBtn">+ Añadir clase</button>
-    <p class="hint">Toca "Capturar" 20–30 veces por clase, moviendo un poco el objeto o tu mano entre foto y foto.</p>
-  </section>
+    <div class="top-bar">
+      <div class="status-pill">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Cargando modelo...</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="reset-btn" id="voiceToggleBtn">🔔 Alertas: ON</button>
+        <button class="reset-btn" id="resetBtn">Borrar todo</button>
+      </div>
+    </div>
 
-  <section id="trainSection" style="display:none;">
-    <h2>2. Entrenar</h2>
-    <button class="primary-btn" id="trainBtn" disabled>Necesitas al menos 2 clases con ejemplos</button>
-  </section>
-
-  <section id="predictSection" style="display:none;">
-    <h2>3. Predicción en vivo</h2>
-    <div class="predict-box" id="predictBox">
-      <div class="label" id="predictLabel">—</div>
-      <div class="conf" id="predictConf">confianza</div>
+    <div class="predict-overlay" id="predictOverlay">
+      <div class="predict-label" id="predictLabel">—</div>
+      <div class="predict-conf" id="predictConf">confianza</div>
       <div class="bar-track"><div class="bar-fill" id="predictBar"></div></div>
     </div>
-    <button class="primary-btn" id="stopPredictBtn" style="display:none; background: var(--ink); margin-top: 10px;">Detener predicción</button>
-  </section>
-</main>
+  </div>
+
+  <div class="sheet">
+    <div class="chips-row" id="chipsRow"></div>
+
+    <div class="controls-row">
+      <button class="capture-btn" id="captureBtn" disabled aria-label="Capturar"></button>
+      <div class="action-col">
+        <button class="primary-btn" id="trainBtn" disabled>Necesitas 2 clases con ejemplos</button>
+      </div>
+    </div>
+
+    <p class="hint" id="hintText">Toca "+" para crear tu primera clase, mantén presionado el botón redondo para capturar fotos, y toca 🔔 en cada clase para ponerle una frase de alerta por voz.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tensorflow/4.15.0/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/knn-classifier@1.2.4/dist/knn-classifier.min.js"></script>
 
 <script>
+/* ================= IndexedDB helpers ================= */
+const DB_NAME = 'entrena_ia_db';
+const DB_VERSION = 1;
+let dbPromise = null;
+
+function openDB() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('examples')) {
+        db.createObjectStore('examples', { keyPath: 'id', autoIncrement: true });
+      }
+      if (!db.objectStoreNames.contains('meta')) {
+        db.createObjectStore('meta', { keyPath: 'key' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+
+async function dbAddExample(classId, className, dataArray, shape) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('examples', 'readwrite');
+    tx.objectStore('examples').add({ classId, className, data: dataArray, shape });
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function dbGetAllExamples() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('examples', 'readonly');
+    const req = tx.objectStore('examples').getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function dbClearAll() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['examples', 'meta'], 'readwrite');
+    tx.objectStore('examples').clear();
+    tx.objectStore('meta').clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function dbSaveMeta(classes) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('meta', 'readwrite');
+    tx.objectStore('meta').put({ key: 'classes', value: classes });
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function dbGetMeta() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('meta', 'readonly');
+    const req = tx.objectStore('meta').get('classes');
+    req.onsuccess = () => resolve(req.result ? req.result.value : null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+/* ================= App state ================= */
 let net, classifier, video;
-let classes = [];
+let classes = [];          // { id, name, count }
+let activeClassId = null;
 let classIdCounter = 0;
 let predicting = false;
+let captureInterval = null;
 
-const statusPill = document.getElementById('statusPill');
-const classList = document.getElementById('classList');
+const statusDot = document.getElementById('statusDot');
+const statusText = document.getElementById('statusText');
+const chipsRow = document.getElementById('chipsRow');
+const captureBtn = document.getElementById('captureBtn');
 const trainBtn = document.getElementById('trainBtn');
-const predictBox = document.getElementById('predictBox');
+const resetBtn = document.getElementById('resetBtn');
+const predictOverlay = document.getElementById('predictOverlay');
 const predictLabel = document.getElementById('predictLabel');
 const predictConf = document.getElementById('predictConf');
 const predictBar = document.getElementById('predictBar');
-const stopPredictBtn = document.getElementById('stopPredictBtn');
+const hintText = document.getElementById('hintText');
+const toast = document.getElementById('toast');
 
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => toast.classList.remove('show'), 1600);
+}
+
+/* ================= Setup ================= */
 async function setup() {
   video = document.getElementById('video');
   try {
@@ -278,7 +445,7 @@ async function setup() {
     video.srcObject = stream;
     await new Promise(r => video.onloadedmetadata = r);
   } catch (err) {
-    statusPill.textContent = 'No se pudo acceder a la cámara';
+    statusText.textContent = 'Sin acceso a la cámara';
     console.error(err);
     return;
   }
@@ -286,86 +453,248 @@ async function setup() {
   classifier = knnClassifier.create();
   net = await mobilenet.load();
 
-  statusPill.textContent = 'Listo';
-  document.getElementById('classesSection').style.display = 'block';
-  document.getElementById('trainSection').style.display = 'block';
+  await restoreFromDB();
 
-  addClass();
-  addClass();
+  statusDot.classList.add('ready');
+  statusText.textContent = 'Listo';
+  captureBtn.disabled = false;
+
+  if (classes.length === 0) {
+    addClass();
+  }
 }
 
+/* ================= Restore saved data ================= */
+async function restoreFromDB() {
+  const savedClasses = await dbGetMeta();
+  const savedExamples = await dbGetAllExamples();
+
+  if (savedClasses && savedClasses.length > 0) {
+    classes = savedClasses.map(c => ({ ...c, count: 0, alertText: c.alertText || '' }));
+    classIdCounter = Math.max(...classes.map(c => c.id));
+
+    for (const ex of savedExamples) {
+      const t = tf.tensor(ex.data, ex.shape);
+      classifier.addExample(t, ex.classId);
+      t.dispose();
+      const cls = classes.find(c => c.id === ex.classId);
+      if (cls) cls.count++;
+    }
+
+    classes.forEach(renderChip);
+    activeClassId = classes[0].id;
+    updateActiveChip();
+    updateTrainButton();
+
+    if (savedExamples.length > 0) {
+      showToast('Datos anteriores restaurados');
+      hintText.textContent = 'Se restauraron tus clases guardadas. Puedes seguir capturando o entrenar de nuevo.';
+    }
+  }
+}
+
+/* ================= Classes / Chips ================= */
 function addClass() {
   classIdCounter++;
   const id = classIdCounter;
-  const defaultName = 'Clase ' + id;
-  classes.push({ id, name: defaultName, count: 0 });
-
-  const row = document.createElement('div');
-  row.className = 'class-row';
-  row.id = 'class-row-' + id;
-  row.innerHTML = `
-    <input type="text" value="${defaultName}" data-id="${id}" class="class-name-input">
-    <span class="count" id="count-${id}">0</span>
-    <button class="btn-capture" data-id="${id}">Capturar</button>
-    <button class="btn-remove" data-id="${id}" title="Eliminar clase">×</button>
-  `;
-  classList.appendChild(row);
-
-  row.querySelector('.class-name-input').addEventListener('input', (e) => {
-    const cls = classes.find(c => c.id === id);
-    if (cls) cls.name = e.target.value || defaultName;
-  });
-
-  row.querySelector('.btn-capture').addEventListener('click', () => captureExample(id));
-  row.querySelector('.btn-remove').addEventListener('click', () => removeClass(id));
-
+  const name = 'Clase ' + id;
+  classes.push({ id, name, count: 0, alertText: '' });
+  renderChip(classes[classes.length - 1]);
+  activeClassId = id;
+  updateActiveChip();
   updateTrainButton();
+  persistMeta();
+}
+
+function renderChip(cls) {
+  const chip = document.createElement('div');
+  chip.className = 'chip';
+  chip.id = 'chip-' + cls.id;
+  chip.innerHTML = `
+    <input type="text" value="${cls.name}" data-id="${cls.id}">
+    <span class="chip-count" id="chip-count-${cls.id}">${cls.count}</span>
+    <button class="chip-bell" data-id="${cls.id}" title="Editar frase de alerta">🔔</button>
+    <button class="chip-remove" data-id="${cls.id}">×</button>
+  `;
+  chip.addEventListener('click', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.classList.contains('chip-remove') || e.target.classList.contains('chip-bell')) return;
+    activeClassId = cls.id;
+    updateActiveChip();
+  });
+  chip.querySelector('input').addEventListener('input', (e) => {
+    cls.name = e.target.value || cls.name;
+    persistMeta();
+  });
+  chip.querySelector('.chip-bell').addEventListener('click', () => editAlertText(cls.id));
+  chip.querySelector('.chip-remove').addEventListener('click', () => removeClass(cls.id));
+  if (cls.alertText) chip.querySelector('.chip-bell').classList.add('has-alert');
+
+  chipsRow.insertBefore(chip, document.getElementById('addChipBtn'));
 }
 
 function removeClass(id) {
   classifier.clearClass(id);
   classes = classes.filter(c => c.id !== id);
-  document.getElementById('class-row-' + id).remove();
+  document.getElementById('chip-' + id).remove();
+  if (activeClassId === id) activeClassId = classes[0] ? classes[0].id : null;
+  updateActiveChip();
   updateTrainButton();
+  persistMeta();
 }
 
-function captureExample(id) {
-  const activation = net.infer(video, true);
-  classifier.addExample(activation, id);
+function updateActiveChip() {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  if (activeClassId) {
+    const el = document.getElementById('chip-' + activeClassId);
+    if (el) el.classList.add('active');
+  }
+}
+
+// "+" chip
+const addChipBtn = document.createElement('button');
+addChipBtn.className = 'add-chip';
+addChipBtn.id = 'addChipBtn';
+addChipBtn.textContent = '+';
+addChipBtn.addEventListener('click', addClass);
+chipsRow.appendChild(addChipBtn);
+
+async function persistMeta() {
+  await dbSaveMeta(classes.map(c => ({ id: c.id, name: c.name, alertText: c.alertText || '' })));
+}
+
+/* ================= Alert text editing ================= */
+function editAlertText(id) {
   const cls = classes.find(c => c.id === id);
-  cls.count++;
-  document.getElementById('count-' + id).textContent = cls.count;
-  updateTrainButton();
-
-  navigator.vibrate && navigator.vibrate(30);
+  if (!cls) return;
+  const current = cls.alertText || '';
+  const value = prompt(
+    `Frase que dirá la voz cuando detecte "${cls.name}".\nDéjalo vacío para no decir nada.`,
+    current
+  );
+  if (value === null) return; // canceló
+  cls.alertText = value.trim();
+  persistMeta();
+  const bell = document.querySelector(`#chip-${id} .chip-bell`);
+  if (bell) bell.classList.toggle('has-alert', cls.alertText.length > 0);
+  if (cls.alertText) showToast('Alerta guardada: "' + cls.alertText + '"');
 }
 
+/* ================= Voice (TTS) ================= */
+let voiceEnabled = true;
+let lastSpokenClassId = null;
+let lastSpokenAt = 0;
+const RE_ANNOUNCE_MS = 4000; // vuelve a avisar si sigue viendo lo mismo tras este tiempo
+let pickedVoice = null;
+
+function pickVoice() {
+  const voices = speechSynthesis.getVoices();
+  if (!voices.length) return null;
+  // Preferimos una voz en español, femenina si es posible (estilo "asistente")
+  const esVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('es'));
+  const pool = esVoices.length ? esVoices : voices;
+  const female = pool.find(v => /female|mujer|Mónica|Paulina|Google español/i.test(v.name));
+  return female || pool[0];
+}
+
+if ('speechSynthesis' in window) {
+  speechSynthesis.onvoiceschanged = () => { pickedVoice = pickVoice(); };
+  pickedVoice = pickVoice();
+}
+
+function unlockSpeech() {
+  if (!('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance('');
+  u.volume = 0;
+  speechSynthesis.speak(u);
+}
+
+function speak(text) {
+  if (!voiceEnabled || !text || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'es-ES';
+  utter.rate = 1.02;
+  utter.pitch = 1.05;
+  if (pickedVoice) utter.voice = pickedVoice;
+  speechSynthesis.speak(utter);
+}
+
+document.getElementById('voiceToggleBtn').addEventListener('click', (e) => {
+  voiceEnabled = !voiceEnabled;
+  e.target.textContent = voiceEnabled ? '🔔 Alertas: ON' : '🔕 Alertas: OFF';
+  if (!voiceEnabled) speechSynthesis.cancel();
+});
+
+/* ================= Capture ================= */
+function captureOnce() {
+  if (!activeClassId) return;
+  const activation = net.infer(video, true);
+  classifier.addExample(activation, activeClassId);
+
+  const shape = activation.shape;
+  activation.data().then(dataArr => {
+    dbAddExample(activeClassId, getClassName(activeClassId), Array.from(dataArr), shape);
+  });
+  activation.dispose();
+
+  const cls = classes.find(c => c.id === activeClassId);
+  cls.count++;
+  document.getElementById('chip-count-' + activeClassId).textContent = cls.count;
+  updateTrainButton();
+  navigator.vibrate && navigator.vibrate(25);
+}
+
+function getClassName(id) {
+  const c = classes.find(c => c.id === id);
+  return c ? c.name : '';
+}
+
+captureBtn.addEventListener('mousedown', startCapturing);
+captureBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startCapturing(); }, { passive: false });
+captureBtn.addEventListener('mouseup', stopCapturing);
+captureBtn.addEventListener('mouseleave', stopCapturing);
+captureBtn.addEventListener('touchend', stopCapturing);
+captureBtn.addEventListener('touchcancel', stopCapturing);
+
+function startCapturing() {
+  if (captureBtn.disabled || !activeClassId) return;
+  captureOnce();
+  captureInterval = setInterval(captureOnce, 180);
+}
+function stopCapturing() {
+  clearInterval(captureInterval);
+  captureInterval = null;
+}
+
+/* ================= Train / Predict ================= */
 function updateTrainButton() {
   const withExamples = classes.filter(c => c.count > 0);
   if (withExamples.length >= 2) {
     trainBtn.disabled = false;
-    trainBtn.textContent = 'Entrenar modelo';
+    if (!predicting) trainBtn.textContent = 'Entrenar y predecir';
   } else {
     trainBtn.disabled = true;
-    trainBtn.textContent = 'Necesitas al menos 2 clases con ejemplos';
+    trainBtn.textContent = 'Necesitas 2 clases con ejemplos';
   }
 }
 
-document.getElementById('addClassBtn').addEventListener('click', addClass);
-
 trainBtn.addEventListener('click', () => {
-  document.getElementById('predictSection').style.display = 'block';
-  predictBox.style.display = 'block';
-  stopPredictBtn.style.display = 'block';
+  if (predicting) {
+    predicting = false;
+    predictOverlay.classList.remove('visible');
+    trainBtn.classList.remove('predicting');
+    trainBtn.textContent = 'Entrenar y predecir';
+    return;
+  }
   predicting = true;
+  lastSpokenClassId = null;
+  lastSpokenAt = 0;
+  unlockSpeech();
+  trainBtn.classList.add('predicting');
+  trainBtn.textContent = 'Detener predicción';
+  predictOverlay.classList.add('visible');
+  hintText.textContent = 'Apunta la cámara y mira la predicción en vivo arriba.';
   predictLoop();
-  predictBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
-
-stopPredictBtn.addEventListener('click', () => {
-  predicting = false;
-  stopPredictBtn.textContent = 'Detenido';
-  stopPredictBtn.disabled = true;
 });
 
 async function predictLoop() {
@@ -375,16 +704,47 @@ async function predictLoop() {
     const result = await classifier.predictClass(activation);
     activation.dispose();
 
-    const cls = classes.find(c => c.id === Number(result.label));
-    const name = cls ? cls.name : result.label;
+    const name = getClassName(Number(result.label)) || result.label;
     const confidence = result.confidences[result.label];
 
     predictLabel.textContent = name;
     predictConf.textContent = Math.round(confidence * 100) + '% de confianza';
     predictBar.style.width = Math.round(confidence * 100) + '%';
+
+    const detectedId = Number(result.label);
+    const cls = classes.find(c => c.id === detectedId);
+    const now = Date.now();
+    const confidentEnough = confidence >= 0.75;
+
+    if (cls && cls.alertText && confidentEnough) {
+      const isNewClass = detectedId !== lastSpokenClassId;
+      const enoughTimePassed = now - lastSpokenAt >= RE_ANNOUNCE_MS;
+      if (isNewClass || enoughTimePassed) {
+        speak(cls.alertText);
+        lastSpokenClassId = detectedId;
+        lastSpokenAt = now;
+      }
+    }
   }
   requestAnimationFrame(predictLoop);
 }
+
+/* ================= Reset ================= */
+resetBtn.addEventListener('click', async () => {
+  if (!confirm('¿Borrar todas las clases y ejemplos guardados en este teléfono?')) return;
+  await dbClearAll();
+  classes = [];
+  classIdCounter = 0;
+  activeClassId = null;
+  predicting = false;
+  predictOverlay.classList.remove('visible');
+  document.querySelectorAll('.chip').forEach(c => c.remove());
+  classifier = knnClassifier.create();
+  updateTrainButton();
+  hintText.textContent = 'Toca "+" para crear tu primera clase, mantén presionado el botón redondo para capturar fotos, y toca 🔔 en cada clase para ponerle una frase de alerta por voz.';
+  addClass();
+  showToast('Datos borrados');
+});
 
 setup();
 </script>
