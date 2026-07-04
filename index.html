@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Entrena tu IA</title>
+<style>
+  :root {
+    --ink: #16130f;
+    --paper: #f7f3ea;
+    --clay: #b5563c;
+    --clay-dark: #8f4230;
+    --line: #d9d0bd;
+    --olive: #4f5d43;
+    --mono: 'Courier New', monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    padding-bottom: 40px;
+  }
+  header {
+    padding: 22px 20px 14px;
+    border-bottom: 2px solid var(--ink);
+  }
+  header .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--clay-dark);
+    margin: 0 0 4px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 26px;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+  header p {
+    margin: 8px 0 0;
+    font-size: 14px;
+    color: #5a5346;
+    max-width: 46ch;
+  }
+  main {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 18px 16px;
+  }
+  .cam-wrap {
+    position: relative;
+    border: 2px solid var(--ink);
+    border-radius: 2px;
+    overflow: hidden;
+    background: #000;
+    aspect-ratio: 4/3;
+  }
+  video, canvas.overlay {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .status-pill {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    background: rgba(22,19,15,0.75);
+    color: var(--paper);
+    padding: 4px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.04em;
+  }
+  section {
+    margin-top: 22px;
+  }
+  h2 {
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--clay-dark);
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 6px;
+    margin: 0 0 12px;
+  }
+  .class-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--line);
+    background: #fff;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    border-radius: 2px;
+  }
+  .class-row input[type="text"] {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+    outline: none;
+    min-width: 0;
+  }
+  .count {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #857d6c;
+    min-width: 34px;
+    text-align: right;
+  }
+  button {
+    font-family: var(--sans);
+    border: none;
+    cursor: pointer;
+    border-radius: 2px;
+    font-weight: 600;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-capture {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 9px 14px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .btn-capture:active { background: #000; }
+  .btn-remove {
+    background: transparent;
+    color: #a89f8c;
+    font-size: 18px;
+    line-height: 1;
+    padding: 4px 6px;
+  }
+  .add-class {
+    width: 100%;
+    background: transparent;
+    border: 1px dashed var(--line);
+    color: var(--olive);
+    padding: 10px;
+    font-size: 13px;
+    border-radius: 2px;
+    margin-top: 2px;
+  }
+  .primary-btn {
+    width: 100%;
+    background: var(--clay);
+    color: var(--paper);
+    padding: 15px;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+    border-radius: 2px;
+    margin-top: 4px;
+  }
+  .primary-btn:disabled {
+    background: #cabfa9;
+    color: #8a806c;
+    cursor: not-allowed;
+  }
+  .primary-btn:active:not(:disabled) { background: var(--clay-dark); }
+  .predict-box {
+    border: 2px solid var(--ink);
+    background: #fff;
+    padding: 16px;
+    text-align: center;
+    display: none;
+  }
+  .predict-box .label {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .predict-box .conf {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #857d6c;
+    margin-top: 4px;
+  }
+  .bar-track {
+    height: 6px;
+    background: var(--line);
+    border-radius: 999px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: var(--olive);
+    width: 0%;
+    transition: width 0.15s ease;
+  }
+  .hint {
+    font-size: 12px;
+    color: #857d6c;
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+  .loading-msg {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--clay-dark);
+    text-align: center;
+    padding: 30px 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Clasificador — en vivo, en el navegador</p>
+  <h1>Entrena tu IA con la cámara</h1>
+  <p>Crea clases, captura ejemplos y entrena un modelo que corre directamente en tu teléfono. No sube tus fotos a ningún servidor.</p>
+</header>
+
+<main>
+  <div class="cam-wrap">
+    <video id="video" autoplay playsinline muted></video>
+    <div class="status-pill" id="statusPill">Cargando modelo base...</div>
+  </div>
+
+  <section id="classesSection" style="display:none;">
+    <h2>1. Tus clases</h2>
+    <div id="classList"></div>
+    <button class="add-class" id="addClassBtn">+ Añadir clase</button>
+    <p class="hint">Toca "Capturar" 20–30 veces por clase, moviendo un poco el objeto o tu mano entre foto y foto.</p>
+  </section>
+
+  <section id="trainSection" style="display:none;">
+    <h2>2. Entrenar</h2>
+    <button class="primary-btn" id="trainBtn" disabled>Necesitas al menos 2 clases con ejemplos</button>
+  </section>
+
+  <section id="predictSection" style="display:none;">
+    <h2>3. Predicción en vivo</h2>
+    <div class="predict-box" id="predictBox">
+      <div class="label" id="predictLabel">—</div>
+      <div class="conf" id="predictConf">confianza</div>
+      <div class="bar-track"><div class="bar-fill" id="predictBar"></div></div>
+    </div>
+    <button class="primary-btn" id="stopPredictBtn" style="display:none; background: var(--ink); margin-top: 10px;">Detener predicción</button>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tensorflow/4.15.0/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/knn-classifier@1.2.4/dist/knn-classifier.min.js"></script>
+
+<script>
+let net, classifier, video;
+let classes = [];
+let classIdCounter = 0;
+let predicting = false;
+
+const statusPill = document.getElementById('statusPill');
+const classList = document.getElementById('classList');
+const trainBtn = document.getElementById('trainBtn');
+const predictBox = document.getElementById('predictBox');
+const predictLabel = document.getElementById('predictLabel');
+const predictConf = document.getElementById('predictConf');
+const predictBar = document.getElementById('predictBar');
+const stopPredictBtn = document.getElementById('stopPredictBtn');
+
+async function setup() {
+  video = document.getElementById('video');
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment' },
+      audio: false
+    });
+    video.srcObject = stream;
+    await new Promise(r => video.onloadedmetadata = r);
+  } catch (err) {
+    statusPill.textContent = 'No se pudo acceder a la cámara';
+    console.error(err);
+    return;
+  }
+
+  classifier = knnClassifier.create();
+  net = await mobilenet.load();
+
+  statusPill.textContent = 'Listo';
+  document.getElementById('classesSection').style.display = 'block';
+  document.getElementById('trainSection').style.display = 'block';
+
+  addClass();
+  addClass();
+}
+
+function addClass() {
+  classIdCounter++;
+  const id = classIdCounter;
+  const defaultName = 'Clase ' + id;
+  classes.push({ id, name: defaultName, count: 0 });
+
+  const row = document.createElement('div');
+  row.className = 'class-row';
+  row.id = 'class-row-' + id;
+  row.innerHTML = `
+    <input type="text" value="${defaultName}" data-id="${id}" class="class-name-input">
+    <span class="count" id="count-${id}">0</span>
+    <button class="btn-capture" data-id="${id}">Capturar</button>
+    <button class="btn-remove" data-id="${id}" title="Eliminar clase">×</button>
+  `;
+  classList.appendChild(row);
+
+  row.querySelector('.class-name-input').addEventListener('input', (e) => {
+    const cls = classes.find(c => c.id === id);
+    if (cls) cls.name = e.target.value || defaultName;
+  });
+
+  row.querySelector('.btn-capture').addEventListener('click', () => captureExample(id));
+  row.querySelector('.btn-remove').addEventListener('click', () => removeClass(id));
+
+  updateTrainButton();
+}
+
+function removeClass(id) {
+  classifier.clearClass(id);
+  classes = classes.filter(c => c.id !== id);
+  document.getElementById('class-row-' + id).remove();
+  updateTrainButton();
+}
+
+function captureExample(id) {
+  const activation = net.infer(video, true);
+  classifier.addExample(activation, id);
+  const cls = classes.find(c => c.id === id);
+  cls.count++;
+  document.getElementById('count-' + id).textContent = cls.count;
+  updateTrainButton();
+
+  navigator.vibrate && navigator.vibrate(30);
+}
+
+function updateTrainButton() {
+  const withExamples = classes.filter(c => c.count > 0);
+  if (withExamples.length >= 2) {
+    trainBtn.disabled = false;
+    trainBtn.textContent = 'Entrenar modelo';
+  } else {
+    trainBtn.disabled = true;
+    trainBtn.textContent = 'Necesitas al menos 2 clases con ejemplos';
+  }
+}
+
+document.getElementById('addClassBtn').addEventListener('click', addClass);
+
+trainBtn.addEventListener('click', () => {
+  document.getElementById('predictSection').style.display = 'block';
+  predictBox.style.display = 'block';
+  stopPredictBtn.style.display = 'block';
+  predicting = true;
+  predictLoop();
+  predictBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+stopPredictBtn.addEventListener('click', () => {
+  predicting = false;
+  stopPredictBtn.textContent = 'Detenido';
+  stopPredictBtn.disabled = true;
+});
+
+async function predictLoop() {
+  if (!predicting) return;
+  if (classifier.getNumClasses() > 0) {
+    const activation = net.infer(video, true);
+    const result = await classifier.predictClass(activation);
+    activation.dispose();
+
+    const cls = classes.find(c => c.id === Number(result.label));
+    const name = cls ? cls.name : result.label;
+    const confidence = result.confidences[result.label];
+
+    predictLabel.textContent = name;
+    predictConf.textContent = Math.round(confidence * 100) + '% de confianza';
+    predictBar.style.width = Math.round(confidence * 100) + '%';
+  }
+  requestAnimationFrame(predictLoop);
+}
+
+setup();
+</script>
+
+</body>
+</html>
